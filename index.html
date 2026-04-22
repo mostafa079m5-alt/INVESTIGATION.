@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>CENTRAL INVESTIGATION SYSTEM | CIS</title>
+    <style>
+        :root { --accent: #ffffff; --bg-dark: #050505; --sidebar-bg: #080808; --border-color: #1a1a1a; --danger: #ff4444; --warning: #ffaa00; --urgent: #ff0000; }
+        body, html { margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, sans-serif; height: 100vh; color: white; overflow: hidden; }
+
+        body {
+            background-image: url('https://i.ibb.co/xKYPF79C/Gemini-Generated-Image-3r3wh33r3wh33r3w.png');
+            background-size: cover; background-position: center; background-repeat: no-repeat; background-attachment: fixed;
+        }
+
+        #music-control {
+            position: fixed; top: 20px; left: 20px; z-index: 9999;
+            background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(10px);
+            color: white; border: 1px solid rgba(255,255,255,0.2);
+            padding: 10px 15px; cursor: pointer; border-radius: 5px; font-size: 12px; display: flex; align-items: center; gap: 8px;
+        }
+
+        #login-screen { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,0.8); }
+        .login-card { background: rgba(10, 10, 10, 0.85); padding: 40px; border: 1px solid rgba(255,255,255,0.1); width: 380px; text-align: center; backdrop-filter: blur(15px); }
+        
+        input, select, textarea { width: 100%; padding: 14px; margin: 8px 0; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); color: white; outline: none; box-sizing: border-box; font-size: 14px; }
+        .btn-entry { background: white; color: black; border: none; padding: 16px; width: 100%; cursor: pointer; font-weight: bold; margin-top: 15px; letter-spacing: 2px; }
+
+        #main-app { display: none; height: 100vh; display: flex; opacity: 0; transition: 1s; background: rgba(0,0,0,0.6); }
+        .sidebar { width: 280px; background: rgba(5,5,5,0.95); backdrop-filter: blur(10px); border-left: 1px solid var(--border-color); display: flex; flex-direction: column; padding: 30px 15px; }
+        .nav-item { padding: 15px 20px; margin-bottom: 5px; cursor: pointer; color: #666; font-size: 13px; transition: 0.3s; border-right: 3px solid transparent; }
+        .nav-item.active { color: #fff; border-right: 3px solid #fff; background: rgba(255,255,255,0.03); }
+
+        .content { flex: 1; padding: 50px; overflow-y: auto; }
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.4s; }
+
+        .card { background: rgba(10,10,10,0.85); border: 1px solid var(--border-color); padding: 25px; margin-bottom: 20px; border-radius: 4px; backdrop-filter: blur(10px); position: relative; }
+        
+        .ann-عادي { border-right: 5px solid #fff; }
+        .ann-متوسط { border-right: 5px solid #ffcc00; }
+        .ann-هام { border-right: 5px solid var(--warning); }
+        .ann-طارئ { border-right: 5px solid var(--urgent); animation: blinker 1.5s linear infinite; }
+
+        @keyframes blinker { 50% { border-right-color: transparent; box-shadow: 0 0 15px rgba(255,0,0,0.5); } }
+
+        .del-btn { position: absolute; top: 10px; left: 10px; color: var(--danger); background: none; border: none; cursor: pointer; font-size: 12px; }
+        .logout-btn { margin-top: auto; background: none; border: 1px solid var(--danger); color: var(--danger); padding: 12px; cursor: pointer; font-size: 12px; font-weight: bold; }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+    <div id="yt-player" style="display:none;"></div>
+    <button id="music-control" onclick="toggleMusic()">
+        <span id="music-icon">⏸</span> <span id="music-text">إيقاف الموسيقى</span>
+    </button>
+
+    <div id="login-screen">
+        <div class="login-card">
+            <h1>نظام التحقيق المركزي | CIS</h1>
+            <input type="text" id="userIn" placeholder="اسم المستخدم">
+            <input type="password" id="passIn" placeholder="كلمة المرور">
+            <button class="btn-entry" onclick="attemptLogin()">دخول للنظام</button>
+        </div>
+    </div>
+
+    <div id="main-app">
+        <div class="sidebar">
+            <div style="text-align: center; margin-bottom: 40px;">
+                <div id="displayName" style="font-size: 15px; font-weight: bold;">---</div>
+                <div id="displayRank" style="font-size: 9px; color: #555;">DEPARTMENT AUTHORITY</div>
+            </div>
+            <div class="nav-item active" onclick="showPage('page-dash', this)">الرئيسية</div>
+            <div class="nav-item" onclick="showPage('page-ann', this)">التعميمات</div>
+            <div class="nav-item" onclick="showPage('page-new', this)">إنشاء تحقيق</div>
+            <div class="nav-item" onclick="showPage('page-list', this)">الأرشيف الجنائي</div>
+            <div id="adminTab" class="nav-item" style="display:none;" onclick="showPage('page-users', this)">إدارة الموظفين</div>
+            <button class="logout-btn" onclick="location.reload()">تسجيل خروج</button>
+        </div>
+
+        <div class="content">
+            <div id="page-dash" class="page active">
+                <h1 style="font-weight: 100;">سيادة، <br><span id="welcomeString" style="font-weight: bold;">---</span></h1>
+                <div class="card" style="border-right: 4px solid #fff;">
+                    <p style="color: #fff; font-size: 18px; line-height: 1.6;">قسم التحقيقات الفيدرالي الجنائي الفريد من نوعه يعمل لتحقيق أمن مدينة لايف سيتي.</p>
+                </div>
+            </div>
+
+            <div id="page-ann" class="page">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                    <h2>التعميمات</h2>
+                    <button id="addAnnBtn" class="btn-entry" style="width:auto; padding: 10px 20px; display:none;" onclick="document.getElementById('annForm').style.display='block'">إضافة تعميم +</button>
+                </div>
+                <div id="annForm" class="card" style="display:none;">
+                    <h3>نشر تعميم جديد</h3>
+                    <select id="annLevel">
+                        <option value="عادي">تعميم عادي</option>
+                        <option value="متوسط">تعميم متوسط</option>
+                        <option value="هام">تعميم هام</option>
+                        <option value="طارئ">تعميم طارئ</option>
+                    </select>
+                    <textarea id="annText" rows="3" placeholder="اكتب نص التعميم..."></textarea>
+                    <button class="btn-entry" onclick="saveAnnouncement()">نشر</button>
+                    <button onclick="document.getElementById('annForm').style.display='none'" style="background:none; border:none; color:grey; cursor:pointer; margin-top:10px;">إلغاء</button>
+                </div>
+                <div id="annList"></div>
+            </div>
+
+            <div id="page-new" class="page">
+                <h2>إنشاء ملف تحقيق رسمي</h2>
+                <div class="card">
+                    <label>المحقق المسؤول:</label><input type="text" id="invName" readonly style="background:rgba(255,255,255,0.05);">
+                    <label>اسم الموقوف:</label><input type="text" id="suspectName" placeholder="الاسم الكامل">
+                    <div style="display: flex; gap: 10px;">
+                        <div style="flex: 1;"><label>الرقم الوطني:</label><input type="text" id="nationalID"></div>
+                        <div style="flex: 1;"><label>المواصفات:</label><input type="text" id="description"></div>
+                    </div>
+                    <textarea id="caseNotes" rows="12" placeholder="تفاصيل الإجراءات..."></textarea>
+                    <button class="btn-entry" onclick="submitCase()">حفظ الأرشيف</button>
+                </div>
+            </div>
+
+            <div id="page-list" class="page">
+                <h2>الأرشيف المركزي</h2>
+                <div id="casesList"></div>
+            </div>
+
+            <div id="page-users" class="page">
+                <h2>إدارة الكادر</h2>
+                <div class="card">
+                    <h3>توظيف موظف جديد</h3>
+                    <input type="text" id="newUserLogin" placeholder="اسم الدخول (Login)">
+                    <input type="text" id="newCharName" placeholder="اسم الشخصية (RP Name)">
+                    <input type="text" id="newUserPass" placeholder="كلمة السر">
+                    <select id="newUserRole">
+                        <option value="محقق">محقق</option>
+                        <option value="نائب رئيس">نائب رئيس</option>
+                        <option value="رئيس">رئيس</option>
+                    </select>
+                    <button class="btn-entry" onclick="addNewUser()">إتمام عملية التوظيف</button>
+                </div>
+                <div id="usersList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-app.js";
+        import { getDatabase, ref, push, onValue, set, remove } from "https://www.gstatic.com/firebasejs/9.0.0/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBf5Cih5aRPsuu1am5UpLSh1Hqi_v8AC8o",
+            databaseURL: "https://investigation-9b2cb-default-rtdb.firebaseio.com",
+            projectId: "investigation-9b2cb",
+            appId: "1:459096732158:web:f3aa4538b8ff7b1b9150af"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        let currentUser = null;
+
+        // الموسيقى
+        let player; let isPlaying = true;
+        const tag = document.createElement('script'); tag.src = "https://www.youtube.com/iframe_api";
+        document.head.appendChild(tag);
+        window.onYouTubeIframeAPIReady = () => {
+            player = new YT.Player('yt-player', {
+                height: '0', width: '0', videoId: '_7h0bQVA8-c',
+                playerVars: { 'autoplay': 1, 'loop': 1, 'playlist': '_7h0bQVA8-c' },
+                events: { 'onReady': (e) => { e.target.setVolume(20); e.target.playVideo(); } }
+            });
+        };
+        window.toggleMusic = () => {
+            if (isPlaying) { player.pauseVideo(); document.getElementById('music-icon').innerText = '▶'; }
+            else { player.playVideo(); player.setVolume(20); document.getElementById('music-icon').innerText = '⏸'; }
+            isPlaying = !isPlaying;
+        };
+
+        const MASTER_DATA = {
+            "FALCON F-1": { pass: "falcon12300ff", charName: "فالكون بن كول الشمري", role: "رئيس قسم التحقيقات" },
+            "KARLOS F-2": { pass: "karlos123321mm", charName: "كارلوس مايكل", role: "نائب رئيس قسم التحقيقات" }
+        };
+
+        window.attemptLogin = () => {
+            const u = document.getElementById('userIn').value;
+            const p = document.getElementById('passIn').value;
+            onValue(ref(db, 'users'), (snap) => {
+                const all = { ...MASTER_DATA };
+                snap.forEach(c => { all[c.key] = c.val(); });
+                if(all[u] && all[u].pass === p) {
+                    currentUser = { ...all[u], id: u };
+                    document.getElementById('login-screen').style.display = 'none';
+                    document.getElementById('main-app').style.display = 'flex';
+                    setTimeout(() => document.getElementById('main-app').style.opacity = '1', 50);
+                    document.getElementById('welcomeString').innerText = currentUser.charName;
+                    document.getElementById('displayName').innerText = currentUser.charName;
+                    document.getElementById('displayRank').innerText = currentUser.role;
+                    document.getElementById('invName').value = currentUser.charName;
+                    
+                    if(currentUser.id === "FALCON F-1" || currentUser.id === "KARLOS F-2" || currentUser.role.includes("رئيس")) {
+                        document.getElementById('addAnnBtn').style.display = 'block';
+                        document.getElementById('adminTab').style.display = 'block';
+                    }
+                    syncData();
+                } else { alert("ACCESS DENIED"); }
+            }, { onlyOnce: true });
+        };
+
+        window.showPage = (id, btn) => {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            btn.classList.add('active');
+        };
+
+        // إصلاح وظيفة التوظيف
+        window.addNewUser = () => {
+            const login = document.getElementById('newUserLogin').value;
+            const name = document.getElementById('newCharName').value;
+            const pass = document.getElementById('newUserPass').value;
+            const role = document.getElementById('newUserRole').value;
+            if(!login || !name || !pass) return alert("يرجى إكمال جميع الخانات");
+            
+            set(ref(db, 'users/' + login), { charName: name, pass: pass, role: role })
+            .then(() => {
+                alert("تم توظيف " + name + " بنجاح!");
+                document.getElementById('newUserLogin').value = '';
+                document.getElementById('newCharName').value = '';
+                document.getElementById('newUserPass').value = '';
+            });
+        };
+
+        window.saveAnnouncement = () => {
+            const level = document.getElementById('annLevel').value;
+            const txt = document.getElementById('annText').value;
+            if(!txt) return;
+            push(ref(db, 'announcements'), { level, txt, by: currentUser.charName, date: new Date().toLocaleString('ar-SA') });
+            document.getElementById('annText').value = '';
+            document.getElementById('annForm').style.display = 'none';
+        };
+
+        window.deleteAnn = (id) => { if(confirm("حذف؟")) remove(ref(db, 'announcements/' + id)); };
+        window.deleteUser = (id) => { if(confirm("فصل؟")) remove(ref(db, 'users/' + id)); };
+        window.deleteCase = (id) => { if(confirm("حذف ملف؟")) remove(ref(db, 'cases/' + id)); };
+        window.togglePass = (id) => {
+            const el = document.getElementById(id);
+            if (el.dataset.visible === "true") { el.innerHTML = "••••••••"; el.dataset.visible = "false"; }
+            else { el.innerHTML = el.dataset.pass; el.dataset.visible = "true"; }
+        };
+
+        function syncData() {
+            onValue(ref(db, 'announcements'), (snap) => {
+                const list = document.getElementById('annList'); list.innerHTML = '';
+                snap.forEach(c => {
+                    const a = c.val();
+                    const canDel = currentUser.id === "FALCON F-1" || currentUser.id === "KARLOS F-2";
+                    const del = canDel ? `<button class="del-btn" onclick="deleteAnn('${c.key}')">حذف 🗑️</button>` : '';
+                    list.innerHTML += `<div class="card ann-${a.level}">${del}<b style="color:var(--warning)">[ ${a.level} ]</b><p style="font-size:16px; margin:10px 0;">${a.txt}</p><small style="color:#666;">بواسطة: ${a.by} - ${a.date}</small></div>`;
+                });
+            });
+
+            onValue(ref(db, 'users'), (snap) => {
+                const list = document.getElementById('usersList'); list.innerHTML = '<h3>قائمة الموظفين</h3>';
+                snap.forEach(c => {
+                    const u = c.val();
+                    const isLeader = currentUser.id === "FALCON F-1" || currentUser.id === "KARLOS F-2";
+                    const del = isLeader ? `<button onclick="deleteUser('${c.key}')" style="color:red; background:none; border:1px solid red; cursor:pointer; padding:2px 8px;">فصل</button>` : '';
+                    list.innerHTML += `
+                    <div class="card" style="display:flex; justify-content:space-between; align-items:center;">
+                        <span>${u.charName} (${u.role})</span>
+                        <div>
+                            <span id="p-${c.key}" data-pass="${u.pass}" data-visible="false" style="font-family:monospace; margin-left:10px;">••••••••</span>
+                            <button onclick="togglePass('p-${c.key}')" style="background:none; border:none; color:white; cursor:pointer; margin-left:10px;">👁️</button>
+                            ${del}
+                        </div>
+                    </div>`;
+                });
+            });
+
+            onValue(ref(db, 'cases'), (snap) => {
+                const list = document.getElementById('casesList'); list.innerHTML = '';
+                snap.forEach(c => {
+                    const d = c.val();
+                    const canDel = currentUser.id === "FALCON F-1" || currentUser.id === "KARLOS F-2";
+                    const del = canDel ? `<button class="del-btn" onclick="deleteCase('${c.key}')">حذف 🗑️</button>` : '';
+                    list.innerHTML += `<div class="card">${del}<h3>الموقوف: ${d.suspect}</h3><p>ID: ${d.idNum} | المواصفات: ${d.desc}</p><div style="background:rgba(0,0,0,0.4); padding:15px; border-right:3px solid white;">${d.notes.replace(/\n/g, '<br>')}</div><small>المحقق: ${d.inv}</small></div>`;
+                });
+            });
+        }
+
+        window.submitCase = () => {
+            const s = document.getElementById('suspectName').value;
+            const n = document.getElementById('caseNotes').value;
+            if(!s || !n) return;
+            push(ref(db, 'cases'), { inv: currentUser.charName, suspect: s, idNum: document.getElementById('nationalID').value, desc: document.getElementById('description').value, notes: n });
+            alert("تم الحفظ");
+            showPage('page-list', document.querySelectorAll('.nav-item')[3]);
+        };
+    </script>
+</body>
+</html>
